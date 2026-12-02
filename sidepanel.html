@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AgentView</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="agent" role="tab">Agent</button>
+    <button class="tab" data-tab="map" role="tab">Page map</button>
+    <button class="tab" data-tab="settings" role="tab">Settings</button>
+  </nav>
+
+  <!-- AGENT -->
+  <section id="tab-agent" class="panel active">
+    <div id="keyHint" class="hint hidden">Add your AI model key in <a href="#" data-goto="settings">Settings</a> first.</div>
+    <div class="taskbox">
+      <textarea id="task" rows="3" placeholder="Tell the agent what to do, e.g. &quot;Find Apple's revenue for the last 3 quarters&quot;"></textarea>
+      <div class="row">
+        <button id="micBtn" class="icon" title="Speak your task">🎤</button>
+        <span id="micStatus" class="muted"></span>
+        <span class="grow"></span>
+        <button id="stopBtn" class="secondary hidden">Stop</button>
+        <button id="runBtn" class="primary">Run</button>
+      </div>
+    </div>
+    <div id="status" class="status"></div>
+    <ol id="log" class="log"></ol>
+  </section>
+
+  <!-- PAGE MAP -->
+  <section id="tab-map" class="panel">
+    <div class="row">
+      <button id="refreshMap">Refresh</button>
+      <button id="copyText">Copy AI text</button>
+      <button id="copyJson">Copy JSON</button>
+    </div>
+    <div id="mapError" class="hint hidden"></div>
+    <div id="mapHead" class="maphead"></div>
+    <details open><summary>What the agent reads (AI text)</summary><pre id="aiText"></pre></details>
+    <details><summary>Tables <span id="tableCount" class="muted"></span></summary><div id="tables"></div></details>
+    <details open><summary>Actions <span id="actionCount" class="muted"></span></summary>
+      <p class="muted small">Hover an item to highlight it on the page.</p>
+      <ul id="actions" class="actions"></ul>
+    </details>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="panel">
+    <label>AI provider
+      <select id="provider">
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="openai">OpenAI-compatible (OpenAI, Ollama, vLLM, your own server)</option>
+      </select>
+    </label>
+    <label>API key
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key">
+    </label>
+    <label>Model
+      <input id="model" type="text" placeholder="claude-sonnet-5-5">
+    </label>
+    <label id="baseUrlRow" class="hidden">Server address (base URL)
+      <input id="baseUrl" type="text" placeholder="https://api.openai.com/v1">
+    </label>
+    <label>Max steps per task
+      <input id="maxSteps" type="number" min="3" max="60" value="25">
+    </label>
+    <label class="check"><input id="confirmAll" type="checkbox"> Ask me before every action</label>
+    <label class="check"><input id="autoRunVoice" type="checkbox" checked> Run automatically after I finish speaking</label>
+    <div class="row"><button id="saveSettings" class="primary">Save</button><span id="saved" class="muted"></span></div>
+    <p class="muted small">Your key is stored only in this browser. Page text is sent to the provider above only while the agent is running a task.</p>
+  </section>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

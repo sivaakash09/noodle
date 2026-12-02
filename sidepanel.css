@@ -1,0 +1,65 @@
+:root {
+  --bg: #ffffff; --bg2: #f4f3ef; --text: #1f1e1c; --muted: #6b6a66; --border: #dcdad3;
+  --accent: #d85a30; --accent-text: #ffffff; --ok: #2f7a3b; --warn: #8a5a00; --err: #b42318;
+  --code: #f7f6f2; --hl: #fbe9e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1b; --bg2: #262625; --text: #ecebe7; --muted: #a3a29c; --border: #3a3936;
+    --accent: #e0754f; --accent-text: #1c1c1b; --ok: #7cc48a; --warn: #e5b45c; --err: #f2918a;
+    --code: #222221; --hl: #3a2a23;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+.tabs { display: flex; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.tab { flex: 1; border: 0; background: none; padding: 10px 6px; color: var(--muted); cursor: pointer; font: inherit; border-bottom: 2px solid transparent; }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
+.panel { display: none; padding: 12px; }
+.panel.active { display: block; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.grow { flex: 1; }
+button { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg2); color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button.icon { padding: 4px 8px; }
+button.listening { background: var(--hl); border-color: var(--accent); }
+textarea, input[type=text], input[type=password], input[type=number], select {
+  width: 100%; font: inherit; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
+}
+textarea { resize: vertical; }
+label { display: block; margin: 10px 0; color: var(--muted); }
+label input, label select { margin-top: 4px; color: var(--text); }
+label.check { display: flex; gap: 8px; align-items: center; color: var(--text); }
+label.check input { width: auto; margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.hidden { display: none !important; }
+.hint { background: var(--hl); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+.status { color: var(--muted); min-height: 18px; margin: 4px 0; }
+.log { list-style: none; padding: 0; margin: 8px 0; }
+.log li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; background: var(--bg); }
+.log .thought { color: var(--muted); font-style: italic; }
+.log .act { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-word; }
+.log .ok { color: var(--ok); }
+.log .err { color: var(--err); }
+.log li.approval { border-color: var(--accent); background: var(--hl); }
+.log li.final { border-color: var(--ok); }
+.log li.final .answer { white-space: pre-wrap; margin: 4px 0; }
+.log li.ask { border-color: var(--warn); }
+.log a { color: var(--accent); word-break: break-all; }
+.maphead { margin: 8px 0; }
+.maphead .title { font-weight: 500; font-size: 14px; }
+.badge { display: inline-block; background: var(--bg2); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 11px; margin-right: 6px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.stat { background: var(--bg2); border-radius: 6px; padding: 6px 8px; }
+.stat b { display: block; font-size: 15px; font-weight: 500; }
+details { margin: 8px 0; border-top: 1px solid var(--border); padding-top: 6px; }
+summary { cursor: pointer; font-weight: 500; }
+pre { white-space: pre-wrap; word-break: break-word; background: var(--code); border-radius: 6px; padding: 8px; max-height: 360px; overflow: auto; font-size: 11.5px; }
+.actions { list-style: none; padding: 0; margin: 0; }
+.actions li { padding: 4px 6px; border-radius: 4px; cursor: default; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; word-break: break-word; }
+.actions li:hover { background: var(--hl); }
+table.mini { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 11.5px; }
+table.mini td, table.mini th { border: 1px solid var(--border); padding: 2px 4px; text-align: left; }
+table.mini th { background: var(--bg2); font-weight: 500; }
