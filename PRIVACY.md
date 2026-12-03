@@ -1,25 +1,25 @@
-# AgentView Privacy Policy
+# Noodle Privacy Policy
 
-Last updated: December 2, 2026
+Last updated: December 3, 2026
 
-AgentView is a Chrome extension that shows a simplified "AI view" of web pages and lets an AI agent carry out tasks you ask for.
+Noodle is a Chrome extension that teaches you with real web pages and can carry out tasks you ask for.
 
-## What AgentView handles
+## What Noodle handles
 
-- **Page content.** When you open the Page map, AgentView reads the current page inside your browser to build its simplified view. This stays on your computer.
-- **Tasks you run.** When you run an agent task, the simplified text of the pages involved and your task are sent to the AI provider you chose in Settings (for example Anthropic, OpenAI, or your own local server), so it can decide the next step.
-- **Your settings and API key.** These are stored only in your browser using Chrome's local storage. Your API key is sent only to the provider it belongs to.
-- **Voice.** If you use the microphone button, speech is turned into text by Chrome's built-in speech recognition. AgentView only receives the resulting text.
+- **Page content.** Noodle reads the page you are on inside your browser to build a simplified view of it. The Page tab shows this view and it stays on your computer.
+- **Your conversations.** When you ask Noodle something, your message, the recent conversation and the simplified text of the current page are sent to the AI provider you chose in Settings (for example Anthropic, OpenAI or your own local server) so it can answer.
+- **Voice.** When Noodle is listening (after “Hey Noodle”, or when you tap the mic, or while the wake word is on), Chrome’s built-in speech recognition turns your speech into text; this may send your audio to Google. Noodle only receives the text. Noodle’s spoken replies use the voices installed on your computer.
+- **Settings and API key.** Stored only in your browser using Chrome’s local storage. Your API key is sent only to the provider it belongs to.
 
-## What AgentView does not do
+## What Noodle does not do
 
 - It has no servers of its own and does not collect, store, sell or share your data with the developer or anyone else.
-- It does not track your browsing, use analytics, or show ads.
+- It does not track your browsing, use analytics or show ads.
 - It never types passwords into web pages.
 
 ## Third parties
 
-Data sent to your chosen AI provider is handled under that provider's own privacy policy.
+Data sent to your chosen AI provider, and audio handled by Chrome’s speech recognition, are covered by those providers’ own privacy policies.
 
 ## Contact
 

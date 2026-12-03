@@ -6,7 +6,9 @@
   if (window.__agentView) return;
 
   const ID_ATTR = 'data-agent-id';
+  const P_ATTR = 'data-agent-p';
   let nextId = 1;
+  let nextP = 1;
 
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'CANVAS', 'IFRAME',
     'OBJECT', 'EMBED', 'HEAD', 'META', 'LINK', 'BUTTON', 'SELECT', 'OPTION', 'TEXTAREA']);
@@ -266,6 +268,10 @@
       const h = /^H([1-6])$/.exec(tag);
       if (h) { headings.push({ level: +h[1], text: cut(t, 120) }); t = '#'.repeat(+h[1]) + ' ' + t; }
       else if (tag === 'LI') t = '- ' + t;
+      // Give each text block a stable ID so a tutor can spotlight or point at it.
+      let pid = b.el.getAttribute(P_ATTR);
+      if (!pid) { pid = 'p' + nextP++; b.el.setAttribute(P_ATTR, pid); }
+      t = `[${pid}] ` + t;
       if (chars + t.length > LIMITS.textChars) { truncated = true; break; }
       lines.push(t);
       chars += t.length + 1;
@@ -434,8 +440,211 @@
     flash.timer = setTimeout(clearHighlight, ms);
   }
 
+
+  // ---------- teaching visuals (Noodle) ----------
+  const NS = 'noodle-ui';
+  function ensureStyles() {
+    if (document.getElementById(NS + '-style')) return;
+    const st = document.createElement('style');
+    st.id = NS + '-style';
+    st.textContent = `
+      .${NS}{position:absolute;pointer-events:none;z-index:2147483601}
+      .${NS}-mark{background:rgba(255,205,70,.55);border-radius:4px;mix-blend-mode:multiply;transform-origin:left center;animation:${NS}-sweep .55s ease-out both}
+      .${NS}-spot{z-index:2147483600;border-radius:12px;box-shadow:0 0 0 4px #F6C343,0 0 0 100vmax rgba(30,20,10,.45);animation:${NS}-fade .4s ease-out both}
+      .${NS}-ptr{position:absolute;z-index:2147483646;pointer-events:none;display:flex;align-items:flex-start;gap:2px;transition:left .65s cubic-bezier(.3,1.3,.5,1),top .65s cubic-bezier(.3,1.3,.5,1)}
+      .${NS}-ptr span{margin-top:18px;background:#C8401E;color:#fff;font:700 11px/1 system-ui,sans-serif;border-radius:999px;padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+      .${NS}-badge{position:absolute;z-index:2147483646;pointer-events:none;background:#2B2118;color:#FFF9F0;font:600 12px system-ui,sans-serif;border-radius:999px;padding:6px 12px;animation:${NS}-fade .3s ease-out both}
+      @keyframes ${NS}-sweep{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+      @keyframes ${NS}-fade{from{opacity:0}to{opacity:1}}
+      @media (prefers-reduced-motion: reduce){.${NS}-mark,.${NS}-spot,.${NS}-badge{animation:none}.${NS}-ptr{transition:none}}
+    `;
+    document.documentElement.appendChild(st);
+  }
+
+  function findAny(id) {
+    if (!id) return null;
+    return document.querySelector(`[${ID_ATTR}="${CSS.escape(id)}"]`) || document.querySelector(`[${P_ATTR}="${CSS.escape(id)}"]`);
+  }
+
+  function docRect(r) {
+    return { left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height };
+  }
+
+  function place(div, r, pad = 0) {
+    div.style.left = (r.left - pad) + 'px';
+    div.style.top = (r.top - pad) + 'px';
+    div.style.width = (r.width + pad * 2) + 'px';
+    div.style.height = (r.height + pad * 2) + 'px';
+  }
+
+  // Visuals remember what they point at, so they can be redrawn if the page layout changes.
+  let live = [];
+  let relayoutTimer = null;
+  function relayout() {
+    const items = live;
+    live = [];
+    document.querySelectorAll(`.${NS}-spot,.${NS}-mark`).forEach((n) => n.remove());
+    for (const it of items) it.draw(false);
+  }
+  addEventListener('resize', () => { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(relayout, 150); });
+
+  function clearVisuals(kind) {
+    if (!kind) live = [];
+    else if (kind === 'spot') live = live.filter((x) => x.kind !== 'spot');
+    document.querySelectorAll(kind ? `.${NS}-${kind}` : `.${NS},.${NS}-ptr,.${NS}-badge`).forEach((n) => n.remove());
+  }
+
+  // Find exact words on the page (inside one block if given) and return a DOM Range.
+  function findText(text, within) {
+    const want = clean(text).toLowerCase();
+    if (!want) return null;
+    const root = within || document.body;
+    const nodes = [];
+    let joined = '';
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const p = n.parentElement;
+      if (!p || SKIP_TAGS.has(p.tagName) || p.closest('.' + NS)) continue;
+      nodes.push({ n, start: joined.length });
+      joined += n.nodeValue;
+    }
+    // Compare with collapsed whitespace, keeping a map back to original offsets.
+    let norm = '';
+    const map = [];
+    let prevSpace = false;
+    for (let i = 0; i < joined.length; i++) {
+      const ch = joined[i];
+      if (/\s/.test(ch)) { if (!prevSpace) { norm += ' '; map.push(i); } prevSpace = true; }
+      else { norm += ch.toLowerCase(); map.push(i); prevSpace = false; }
+    }
+    const at = norm.indexOf(want);
+    if (at < 0) return null;
+    const startAbs = map[at];
+    const endAbs = map[at + want.length - 1] + 1;
+    const locate = (abs) => {
+      for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].start <= abs) return { node: nodes[i].n, off: abs - nodes[i].start };
+      return null;
+    };
+    const a = locate(startAbs);
+    const b = locate(endAbs - 1);
+    if (!a || !b) return null;
+    const range = document.createRange();
+    range.setStart(a.node, a.off);
+    range.setEnd(b.node, Math.min(b.node.nodeValue.length, b.off + 1));
+    return range;
+  }
+
+  // The box around an element's actual text (a full-width block's box is much wider than its words).
+  function textRect(el) {
+    const rg = document.createRange();
+    rg.selectNodeContents(el);
+    const r = rg.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : el.getBoundingClientRect();
+  }
+
+  function pointerTo(r) {
+    ensureStyles();
+    let ptr = document.querySelector(`.${NS}-ptr`);
+    const x = r.left + Math.min(r.width * 0.5, 220);
+    const y = r.top + r.height - 6;
+    if (!ptr) {
+      ptr = document.createElement('div');
+      ptr.className = `${NS}-ptr`;
+      ptr.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 3l15 7-6.5 2L10 19z" fill="#C8401E" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Noodle</span>';
+      ptr.style.left = (x + 30) + 'px';
+      ptr.style.top = (y + 30) + 'px';
+      document.body.appendChild(ptr);
+      void ptr.offsetWidth;
+    }
+    ptr.style.left = x + 'px';
+    ptr.style.top = y + 'px';
+  }
+
+  function teach(a) {
+    ensureStyles();
+    const scroll = (el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (a.type === 'clear') { clearVisuals(); return { ok: true }; }
+
+    if (a.type === 'spotlight') {
+      const el = findAny(a.id);
+      let r;
+      if (el) { scroll(el); r = docRect(textRect(el)); }
+      else if (a.text) { const rg = findText(a.text); if (!rg) return { ok: false, error: `Text not found: "${a.text}"` }; scroll(rg.startContainer.parentElement); r = docRect(rg.getBoundingClientRect()); }
+      else return { ok: false, error: `Nothing to spotlight (${a.id}).` };
+      clearVisuals('spot');
+      const target = el || null;
+      const range = el ? null : findText(a.text);
+      const item = { kind: 'spot', draw(animate) {
+        const rr = target ? docRect(textRect(target)) : docRect(range.getBoundingClientRect());
+        const d = document.createElement('div');
+        d.className = `${NS} ${NS}-spot`;
+        if (!animate) d.style.animation = 'none';
+        place(d, rr, 8);
+        document.body.appendChild(d);
+        live.push(item);
+      } };
+      item.draw(true);
+      return { ok: true };
+    }
+
+    if (a.type === 'highlight') {
+      const within = findAny(a.id);
+      const rg = findText(a.text || '', within || undefined) || (within ? findText(a.text || '') : null);
+      if (!rg) return { ok: false, error: `Text not found on the page: "${a.text}". Copy words exactly from CONTENT.` };
+      scroll(rg.startContainer.parentElement);
+      const item = { kind: 'mark', draw(animate) {
+        [...rg.getClientRects()].filter((r) => r.width > 2).forEach((cr, i) => {
+          const d = document.createElement('div');
+          d.className = `${NS} ${NS}-mark`;
+          if (animate) d.style.animationDelay = (i * 0.12) + 's'; else d.style.animation = 'none';
+          place(d, docRect(cr), 1);
+          document.body.appendChild(d);
+        });
+        if (a.point !== false) pointerTo(docRect(rg.getBoundingClientRect()));
+        live.push(item);
+      } };
+      item.draw(true);
+      return { ok: true };
+    }
+
+    if (a.type === 'point') {
+      const el = findAny(a.id);
+      if (el) { scroll(el); pointerTo(docRect(textRect(el))); return { ok: true }; }
+      if (a.text) { const rg = findText(a.text); if (rg) { scroll(rg.startContainer.parentElement); pointerTo(docRect(rg.getBoundingClientRect())); return { ok: true }; } }
+      return { ok: false, error: `Nothing to point at (${a.id || a.text}).` };
+    }
+
+    if (a.type === 'play_clip') {
+      const vids = [...document.querySelectorAll('video')].filter(isVisible)
+        .sort((x, y) => (y.clientWidth * y.clientHeight) - (x.clientWidth * x.clientHeight));
+      const v = vids[0];
+      if (!v) return { ok: false, error: 'No video on this page.' };
+      const start = Math.max(0, Number(a.start) || 0);
+      const end = Number(a.end) > start ? Number(a.end) : start + 45;
+      scroll(v);
+      v.currentTime = start;
+      const stopAt = () => { if (v.currentTime >= end) { v.pause(); v.removeEventListener('timeupdate', stopAt); } };
+      v.addEventListener('timeupdate', stopAt);
+      const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+      clearVisuals('badge');
+      const r = docRect(v.getBoundingClientRect());
+      const badge = document.createElement('div');
+      badge.className = `${NS}-badge`;
+      badge.textContent = `Noodle clip · ${fmtT(start)} to ${fmtT(end)}`;
+      badge.style.left = (r.left + 12) + 'px';
+      badge.style.top = (r.top + 12) + 'px';
+      document.body.appendChild(badge);
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+      return { ok: true, note: `Video set to ${fmtT(start)}; it stops at ${fmtT(end)}. If it did not start, the person may need to press play once.` };
+    }
+    return null;
+  }
+
   function act(a) {
     try {
+      const t = teach(a);
+      if (t) return t;
       if (a.type === 'scroll') {
         if (a.id) { const t = find(a.id); if (t) t.scrollIntoView({ block: 'center' }); }
         else window.scrollBy(0, (a.direction === 'up' ? -1 : 1) * innerHeight * 0.8);
@@ -445,7 +654,7 @@
       if (!el) return { ok: false, error: `Element ${a.id} not found. The page may have changed; read it again.` };
 
       switch (a.type) {
-        case 'highlight':
+        case 'flash':
           el.scrollIntoView({ block: 'center', behavior: 'smooth' });
           highlight(el);
           return { ok: true };

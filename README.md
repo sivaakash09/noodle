@@ -1,64 +1,59 @@
-# AgentView
+# Noodle
 
-A Chrome extension that turns any web page into a clean "AI view" and lets an AI agent do tasks in your real tabs.
+A Chrome extension that teaches you with the real web. Talk to it, and Noodle opens real pages and videos, lights up the part you need, points at things, and explains them out loud. It can also do tasks on websites for you.
 
-- **Page map:** see exactly what the agent sees on any page: page type, main text, tables, and every button, link and field with a stable ID. It also shows how much smaller the AI view is than the raw page.
-- **Agent:** type or speak a task. The agent reads the page map, picks one action at a time (click, type, choose, scroll, go to a page) and works in your open tab while you watch.
-- **Safety:** it never types passwords, and it asks for your OK before buying, sending, posting, deleting, signing in or anything similar.
+## What it does
+
+- **Talk naturally.** Say “Hey Noodle” (or tap the mic) and ask anything. Noodle waits while you think, so pausing mid-sentence is fine.
+- **Teaches on real pages.** It opens the best docs, articles and diagrams, dims everything except the paragraph that matters, highlights the exact words, and moves its pointer to what it’s talking about.
+- **Conversation style.** It explains one small idea at a time, then waits. Tap a suggestion (“Next”, “Simpler please”) or just say it. If you go quiet for a while, it checks in once.
+- **Learning paths.** Ask “teach me …” and it asks a few quick questions (your level, goal, time), then builds a short path of stops: read, picture, watch, try, check.
+- **Video moments.** On a video page it can play just the useful seconds and pause at the end.
+- **Does tasks too.** Clicking, typing and filling forms in your real tabs. It always asks before buying, sending, posting, deleting or signing in, and never types passwords.
+- **Page map.** See exactly what Noodle reads on any page.
 
 ## Install (2 minutes)
 
-1. Download `agentview.zip` from the [latest release](../../releases/latest) and unzip it somewhere permanent (Chrome loads it from there).
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode** (top right).
-4. Click **Load unpacked** and select the `agentview` folder.
-5. Pin AgentView from the puzzle-piece menu so the icon stays visible.
+1. Download `noodle.zip` from the [latest release](../../releases/latest) and unzip it somewhere permanent (Chrome loads it from there).
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the unzipped folder.
+4. Pin Noodle from the puzzle-piece menu. Open it with the icon or **Ctrl+Shift+Y** (Mac: **Cmd+Shift+Y**).
+5. The first time, click **Allow microphone** so you can talk to it.
 
-Open it with the toolbar icon or **Ctrl+Shift+Y** (Mac: **Cmd+Shift+Y**). You can change the shortcut at `chrome://extensions/shortcuts`.
+Updating from an older version: remove the old one in `chrome://extensions` first, then load the new folder.
 
 ## Set up the AI model
 
-Open the **Settings** tab in the panel.
+Open **Settings** in the panel.
 
 | Provider | What to enter |
 |---|---|
 | Anthropic (Claude) | Your API key. Model defaults to `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper and faster. |
-| OpenAI | Provider "OpenAI-compatible", your key, a model name. Base URL stays `https://api.openai.com/v1`. |
-| Ollama (local, free) | Provider "OpenAI-compatible", base URL `http://localhost:11434/v1`, model e.g. `qwen3:8b`, no key. Start Ollama with `OLLAMA_ORIGINS="chrome-extension://*" ollama serve` so Chrome is allowed to reach it. |
-| Your own server (vLLM etc.) | Provider "OpenAI-compatible" and your server's `/v1` address. |
+| OpenAI | Provider “OpenAI-compatible”, your key, a model name. |
+| Ollama (local, free) | Provider “OpenAI-compatible”, base URL `http://localhost:11434/v1`, a model like `qwen3:8b`, no key. Start Ollama with `OLLAMA_ORIGINS="chrome-extension://*" ollama serve`. |
+| Your own server | Provider “OpenAI-compatible” and your server’s `/v1` address. |
 
-The key is stored only in this browser (`chrome.storage.local`). Page text is sent to the provider only while a task is running. The Page map tab works without any model.
+## Voice settings
 
-## Use it
+- **Hey Noodle:** listens for the wake word while the Noodle panel is open. Switch it off to only listen when you tap the mic.
+- **Thinking time:** how long Noodle waits after you stop talking before it answers (1.5 to 6 seconds).
+- **Check in when you’re quiet:** never, or after 20 seconds to 1 minute.
+- **Voice and speed:** pick any voice installed on your computer. On a Mac, voices marked “Premium” or “Enhanced” sound the most natural (add them in System Settings → Accessibility → Spoken Content).
+- **Interrupt by voice:** with headphones on, you can talk over Noodle to interrupt. Without headphones, tap the mic or Noodle to jump in.
 
-**Page map tab:** open any website, click Refresh (it also updates when you switch tabs). Hover an action in the list to highlight it on the page. "Copy AI text" copies exactly what the agent would receive.
+## Good to know
 
-**Agent tab:** type a task and press Run (or Ctrl/Cmd+Enter). Examples:
-- "Find the population of Canada and its source"
-- "Search this shop for a red mug under $20 and tell me the cheapest one"
-- "Fill this form with name Jane Doe and email jane@example.com, but don't submit"
-
-Each step shows what the agent thought, what it did, and whether it worked. Press **Stop** at any time.
-
-**Voice:** press 🎤 and speak. The first time, a tab opens asking for microphone access: allow it, close the tab, and press 🎤 again. By default the task runs as soon as you stop speaking (switch this off in Settings).
-
-## What it can't do (yet)
-
+- “Hey Noodle” only works while the side panel is open (a Chrome rule for extensions).
+- Speech recognition is Chrome’s built-in service, which may send audio to Google to turn it into text.
 - Chrome blocks extensions on `chrome://` pages, the Chrome Web Store and the built-in PDF viewer.
-- Content inside iframes (embedded frames) and canvas-drawn apps isn't read yet.
-- Local `file://` pages need "Allow access to file URLs" turned on for AgentView in `chrome://extensions`.
-- No always-on wake word yet; use the shortcut or the 🎤 button.
+- Video clips need a page with a regular video player. If a site blocks autoplay, press play once.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `content.js` | The page-map engine: builds the AI view of a page and performs actions on element IDs. |
-| `sidepanel.html/.css/.js` | The panel: Page map view, the agent loop, model connections, approvals, voice. |
-| `background.js` | Opens the panel from the toolbar button or shortcut. |
+| `content.js` | Reads pages into a small AI view, and draws Noodle’s spotlight, highlights and pointer. |
+| `sidepanel.html/.css/.js` | The Noodle panel: conversation, voice, lesson path, page map, settings. |
+| `background.js` | Opens the panel from the icon or shortcut. |
 | `mic.html/.js` | One-time microphone permission page. |
-| `manifest.json` | Extension settings and permissions. |
-
-## Next step: measure it
-
-Pick about 20 everyday tasks (find a price, fill a form, collect numbers from 3 sites). Run each with AgentView and with a screenshot-based or raw-HTML agent using the same model, and compare success rate, time, and tokens used. The Page map tab's token numbers show the size difference per page.
+| `fonts/` | The Nunito font used in the panel. |
